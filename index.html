@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ghép Hình">
+<meta name="theme-color" content="#4cc3ff">
+<title>Ghép Hình Siêu Anh Hùng</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap&subset=vietnamese" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Baloo 2","Comic Sans MS","Chalkboard SE",system-ui,sans-serif;color:#fff;
+  background:radial-gradient(circle at 20% 10%,#7ee0ff 0,#4cc3ff 30%,#5b6cff 75%,#7b4cff 100%);touch-action:none}
+button{font-family:inherit;border:0;cursor:pointer;color:inherit}
+.screen{position:fixed;inset:0;display:none;flex-direction:column}
+.screen.active{display:flex}
+.round{width:64px;height:64px;border-radius:50%;background:#fff;color:#5b6cff;font-size:32px;line-height:64px;
+  box-shadow:0 6px 0 #c9d2ff,0 10px 20px rgba(0,0,0,.2);transition:transform .1s;flex:none;padding:0}
+.round:active{transform:translateY(4px);box-shadow:0 2px 0 #c9d2ff}
+/* ---------- Trang chủ ---------- */
+#home header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 14px) 20px 6px}
+#home h1{flex:1;margin:0;font-size:clamp(26px,5vw,46px);font-weight:800;text-shadow:0 4px 0 rgba(0,0,0,.18);line-height:1.1}
+.gallery{flex:1;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:12px 18px calc(env(safe-area-inset-bottom) + 24px);
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(42vw,210px),1fr));gap:18px;align-content:start}
+.card{position:relative;aspect-ratio:4/3;border-radius:24px;background:#fff;padding:8px;
+  box-shadow:0 8px 0 rgba(0,0,0,.15),0 12px 24px rgba(0,0,0,.15);transition:transform .12s;animation:pop .4s backwards}
+.card:active{transform:scale(.95)}
+.card img{width:100%;height:100%;object-fit:cover;border-radius:18px;display:block;pointer-events:none}
+.card.add{background:rgba(255,255,255,.25);border:4px dashed #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;font-weight:800}
+.card.add .ic{font-size:54px;line-height:1}
+.card .del{position:absolute;top:-10px;right:-10px;width:44px;height:44px;border-radius:50%;background:#ff4d6d;color:#fff;font-size:24px;line-height:44px;
+  display:none;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.gallery.editing .del{display:block}
+.gallery.editing .card:not(.add){animation:wiggle .3s infinite alternate}
+@keyframes wiggle{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+/* ---------- Chọn số mảnh ---------- */
+#levels{align-items:center;justify-content:center;gap:24px;padding:20px}
+#levels .back{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:16px}
+#levels .preview{max-width:min(80vw,560px);max-height:45vh;border-radius:24px;border:8px solid #fff;box-shadow:0 12px 30px rgba(0,0,0,.25);animation:pop .3s}
+.lvls{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.lvl{background:#fff;border-radius:22px;padding:12px 14px 6px;box-shadow:0 7px 0 #c9d2ff,0 10px 20px rgba(0,0,0,.2);color:#5b6cff;
+  font-size:26px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:96px;transition:transform .1s;animation:pop .35s backwards}
+.lvl:active{transform:translateY(4px)}
+.lvl .grid{display:grid;gap:3px;width:64px;height:48px}
+.lvl .grid i{border-radius:4px}
+.lvl.sel{outline:5px solid #ffd60a}
+/* ---------- Màn chơi ---------- */
+#game .bar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 10px) 14px 0;z-index:5000;pointer-events:none}
+#game .bar>*{pointer-events:auto}
+#game .bar .sp{flex:1}
+#progress{background:rgba(255,255,255,.3);border-radius:30px;padding:6px 18px;font-size:26px;font-weight:800;pointer-events:none}
+#play{position:absolute;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 84px)}
+#board{position:absolute;border-radius:14px;background:rgba(255,255,255,.35);box-shadow:inset 0 0 0 4px rgba(255,255,255,.6),0 10px 30px rgba(0,0,0,.15)}
+#board img{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;opacity:.22;filter:grayscale(.3);transition:opacity .5s,filter .5s}
+#board.hint img{opacity:.75;filter:none}
+#board.done img{opacity:1;filter:none}
+#board canvas{position:absolute;inset:0;transition:opacity .5s}
+#board.done canvas{opacity:0}
+.piece{position:absolute;left:0;top:0;will-change:transform;z-index:10}
+.piece canvas{display:block;transition:transform .22s cubic-bezier(.3,1.4,.5,1);filter:drop-shadow(0 5px 6px rgba(0,0,0,.35))}
+.piece.drag canvas{filter:drop-shadow(0 14px 14px rgba(0,0,0,.4))}
+.piece.fly{transition:transform .3s cubic-bezier(.3,1.3,.5,1)}
+.piece.placed{z-index:2}
+.piece.placed canvas{filter:none;animation:flash .5s}
+#board.done ~ .piece canvas,.done-pieces .piece canvas{transition:none}
+@keyframes flash{0%{filter:brightness(1.8) drop-shadow(0 0 12px #fff)}100%{filter:none}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:6000}
+#win{position:fixed;inset:0;z-index:7000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:24px;background:rgba(40,20,120,.35)}
+#win.show{display:flex}
+#win .msg{font-size:clamp(48px,10vw,96px);font-weight:800;text-shadow:0 6px 0 rgba(0,0,0,.25);animation:bounce 1s infinite alternate}
+#win .stars{font-size:60px;letter-spacing:6px;animation:pop .6s}
+#win .btns{display:flex;gap:22px}
+#win .round{width:96px;height:96px;line-height:96px;font-size:48px}
+@keyframes bounce{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.08) rotate(3deg)}}
+#loading{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:40px;z-index:8000;background:rgba(0,0,0,.25)}
+#loading.show{display:flex}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen active">
+  <header>
+    <h1>🦸 Ghép Hình Siêu Anh Hùng</h1>
+    <button class="round" id="muteBtn" title="Âm thanh">🔊</button>
+    <button class="round" id="editBtn" title="Sửa ảnh (dành cho bố mẹ)">✏️</button>
+  </header>
+  <div id="gallery" class="gallery"></div>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+</section>
+
+<section id="levels" class="screen">
+  <button class="round back" id="lvlBack">⬅</button>
+  <img class="preview" id="lvlPreview" alt="">
+  <div class="lvls" id="lvls"></div>
+</section>
+
+<section id="game" class="screen">
+  <div class="bar">
+    <button class="round" id="gameBack">⬅</button>
+    <div class="sp"></div>
+    <div id="progress">0 / 4</div>
+    <div class="sp"></div>
+    <button class="round" id="hintBtn" title="Xem hình">👁️</button>
+  </div>
+  <div id="play">
+    <div id="board"><img id="boardImg" alt=""><canvas id="boardLines"></canvas></div>
+  </div>
+</section>
+
+<canvas id="confetti"></canvas>
+<div id="win">
+  <div class="stars">⭐⭐⭐</div>
+  <div class="msg" id="winMsg">Giỏi quá!</div>
+  <div class="btns">
+    <button class="round" id="winHome">🏠</button>
+    <button class="round" id="winAgain">🔁</button>
+    <button class="round" id="winNext">➡️</button>
+  </div>
+</div>
+<div id="loading">⏳</div>
+
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
